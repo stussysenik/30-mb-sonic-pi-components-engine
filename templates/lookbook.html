@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATELIER — Material Lookbook</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+    body { font-family: 'Inter', sans-serif; }
+    .serif { font-family: 'Cormorant Garamond', serif; }
+    .book-shadow { box-shadow: 0 25px 80px -15px rgba(0,0,0,0.4), 0 10px 40px -10px rgba(0,0,0,0.2); }
+    .material-card:hover .play-btn { opacity: 1; transform: scale(1); }
+    .material-card:hover .swatch { transform: scale(1.05); }
+    .play-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .swatch { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .shimmer { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); background-size: 200% 100%; animation: shimmer 3s infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+    .float { animation: float 6s ease-in-out infinite; }
+    .grain { background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); }
+    @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.2); } 50% { box-shadow: 0 0 20px 5px rgba(0,0,0,0.1); } }
+    .playing { animation: pulse-glow 0.6s ease-in-out; }
+</style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen grain">
+
+<nav class="fixed top-0 left-0 right-0 z-50 bg-stone-50/80 backdrop-blur-xl border-b border-stone-200/50">
+    <div class="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-stone-900 rounded-full flex items-center justify-center"><span class="text-white text-xs font-bold">A</span></div>
+            <span class="serif text-2xl font-semibold tracking-tight">Atelier</span>
+        </div>
+        <div class="flex items-center gap-8">
+            <a href="/" class="text-sm font-medium text-stone-900 border-b border-stone-900 pb-0.5">Lookbook</a>
+            <a href="/customizer" class="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Customizer</a>
+            <a href="/transcriber" class="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Transcriber</a>
+            <a href="/transcriber" class="bg-stone-900 text-white text-sm font-medium px-5 py-2 rounded-full hover:bg-stone-800 transition">Transcribe Audio →</a>
+        </div>
+    </div>
+</nav>
+
+<section class="pt-32 pb-20 px-8">
+    <div class="max-w-7xl mx-auto">
+        <div class="max-w-3xl">
+            <p class="text-sm font-medium text-stone-400 uppercase tracking-widest mb-4">Spring/Summer Collection</p>
+            <h1 class="serif text-7xl font-light leading-[0.95] mb-8 tracking-tight">
+                The Fabric<br>
+                <span class="italic font-normal">Speaks First</span>
+            </h1>
+            <p class="text-lg text-stone-500 leading-relaxed max-w-xl">
+                Eight exceptional materials. Each with a sonic signature. Click to hear.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="px-8 pb-32">
+    <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="material-grid"></div>
+    </div>
+</section>
+
+<section class="px-8 pb-32">
+    <div class="max-w-7xl mx-auto">
+        <div class="bg-stone-900 rounded-3xl p-16 text-center relative overflow-hidden">
+            <div class="absolute inset-0 shimmer"></div>
+            <div class="relative z-10">
+                <h2 class="serif text-5xl text-white font-light mb-4">Hear Any Beat → Sonic Pi</h2>
+                <p class="text-stone-400 text-lg mb-8 max-w-md mx-auto">Upload or record audio. Our DSP engine transcribes it to playable Sonic Pi code.</p>
+                <a href="/transcriber" class="inline-block bg-white text-stone-900 font-medium px-8 py-4 rounded-full hover:bg-stone-100 transition text-lg">Open Transcriber →</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// ─── Web Audio Synthesis Engine ───
+let audioCtx = null;
+function getAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+}
+
+function midiToFreq(note) { return 440 * Math.pow(2, (note - 69) / 12); }
+
+function playNote(freq, type, release, cutoff, gain) {
+    const ctx = getAudio();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+
+    const waveMap = { blade: 'sawtooth', saw: 'sawtooth', sine: 'sine', hollow: 'triangle', beep: 'square' };
+    osc.type = waveMap[type] || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff * 30 + 200, now);
+    filter.Q.setValueAtTime(2, now);
+
+    env.gain.setValueAtTime(0, now);
+    env.gain.linearRampToValueAtTime(gain, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, now + release);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + release + 0.1);
+}
+
+function playMaterial(materialId) {
+    const mat = window.materialLibrary.find(m => m.id === materialId);
+    if (!mat) return;
+    const sp = mat.sound_profile;
+    playNote(midiToFreq(sp.base_note), sp.synth_type, sp.release, sp.cutoff, 0.3);
+    setTimeout(() => playNote(midiToFreq(sp.overtone), sp.synth_type, sp.release * 1.5, sp.cutoff, 0.15), 80);
+}
+
+// ─── Render Materials ───
+window.materialLibrary = {library_json};
+
+function renderMaterials() {
+    const grid = document.getElementById('material-grid');
+    grid.innerHTML = window.materialLibrary.map(m => `
+        <div class="material-card group relative bg-white rounded-2xl overflow-hidden book-shadow cursor-pointer"
+             onclick="playMaterial('${m.id}'); this.classList.add('playing'); setTimeout(()=>this.classList.remove('playing'), 600);">
+            <div class="swatch h-48 relative flex items-center justify-center" style="background-color: ${m.color_hex}">
+                <span class="text-6xl float">${m.image_emoji}</span>
+                <div class="absolute top-4 right-4">
+                    <div class="play-btn opacity-0 transform scale-75 w-10 h-10 bg-white/90 backdrop-blur rounded-full flex items-center justify-center shadow-lg">
+                        <svg class="w-4 h-4 text-stone-900 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><polygon points="5,3 19,10 5,17"/></svg>
+                    </div>
+                </div>
+                <div class="absolute bottom-4 left-4">
+                    <span class="text-xs font-medium text-white/80 bg-black/20 backdrop-blur px-2 py-1 rounded-full">${m.weight_gsm} GSM</span>
+                </div>
+            </div>
+            <div class="p-5">
+                <div class="flex items-start justify-between mb-2">
+                    <h3 class="serif text-xl font-semibold">${m.name}</h3>
+                    <span class="text-sm font-medium text-stone-900">$${m.price_per_meter.toFixed(2)}/m</span>
+                </div>
+                <p class="text-sm text-stone-500 mb-3">${m.description}</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs px-2 py-1 bg-stone-100 rounded-full text-stone-600">${m.category}</span>
+                    <span class="text-xs px-2 py-1 bg-stone-100 rounded-full text-stone-600">${m.texture}</span>
+                    <span class="text-xs px-2 py-1 bg-stone-100 rounded-full text-stone-600">Drape: ${Math.round(m.drape_coefficient*100)}%</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+renderMaterials();
+</script>
+</body>
+</html>

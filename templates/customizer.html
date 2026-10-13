@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATELIER — Customizer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+    body { font-family: 'Inter', sans-serif; }
+    .serif { font-family: 'Cormorant Garamond', serif; }
+    .book-shadow { box-shadow: 0 25px 80px -15px rgba(0,0,0,0.4), 0 10px 40px -10px rgba(0,0,0,0.2); }
+    .grain { background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); }
+    @keyframes pulse-ring { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+    .pulse-ring { animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-up { animation: slide-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .shimmer { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); background-size: 200% 100%; animation: shimmer 3s infinite; }
+</style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen grain">
+
+<nav class="fixed top-0 left-0 right-0 z-50 bg-stone-50/80 backdrop-blur-xl border-b border-stone-200/50">
+    <div class="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-stone-900 rounded-full flex items-center justify-center"><span class="text-white text-xs font-bold">A</span></div>
+            <span class="serif text-2xl font-semibold tracking-tight">Atelier</span>
+        </div>
+        <div class="flex items-center gap-8">
+            <a href="/" class="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Lookbook</a>
+            <a href="/customizer" class="text-sm font-medium text-stone-900 border-b border-stone-900 pb-0.5">Customizer</a>
+            <a href="/transcriber" class="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Transcriber</a>
+        </div>
+    </div>
+</nav>
+
+<main class="pt-28 pb-32 px-8">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-16">
+            <h1 class="serif text-6xl font-light mb-4">Compose Your Garment</h1>
+            <p class="text-stone-500 text-lg">Select materials, assign layers, and generate your sonic composition.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white rounded-2xl p-6 book-shadow">
+                    <h3 class="serif text-xl font-semibold mb-4">Garment Type</h3>
+                    <div class="grid grid-cols-4 gap-3" id="garment-types">
+                        <button onclick="selectGarment('coat')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="coat">Coat</button>
+                        <button onclick="selectGarment('dress')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="dress">Dress</button>
+                        <button onclick="selectGarment('suit')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="suit">Suit</button>
+                        <button onclick="selectGarment('jacket')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="jacket">Jacket</button>
+                        <button onclick="selectGarment('skirt')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="skirt">Skirt</button>
+                        <button onclick="selectGarment('blouse')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="blouse">Blouse</button>
+                        <button onclick="selectGarment('trousers')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="trousers">Trousers</button>
+                        <button onclick="selectGarment('gown')" class="garment-btn px-4 py-3 rounded-xl border-2 border-stone-200 hover:border-stone-900 transition text-sm font-medium" data-type="gown">Gown</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 book-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="serif text-xl font-semibold">Material Layers</h3>
+                        <button onclick="addLayer()" class="text-sm font-medium text-stone-900 bg-stone-100 px-4 py-2 rounded-full hover:bg-stone-200 transition">+ Add Layer</button>
+                    </div>
+                    <div id="layers" class="space-y-4"></div>
+                </div>
+
+                <button onclick="buildGarment()" id="build-btn" class="w-full bg-stone-900 text-white py-5 rounded-2xl font-medium text-lg hover:bg-stone-800 transition relative overflow-hidden group">
+                    <span class="relative z-10">Build & Compose →</span>
+                    <div class="absolute inset-0 shimmer opacity-0 group-hover:opacity-100 transition"></div>
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white rounded-2xl p-6 book-shadow sticky top-28">
+                    <h3 class="serif text-xl font-semibold mb-4">Live Preview</h3>
+                    <div id="preview" class="space-y-4">
+                        <div class="text-center py-12 text-stone-400"><p class="serif text-lg italic">Select materials to preview</p></div>
+                    </div>
+                    <div id="preview-stats" class="mt-6 pt-6 border-t border-stone-100 hidden">
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div><p class="text-2xl font-bold text-stone-900" id="stat-drape">—</p><p class="text-xs text-stone-500 mt-1">Drape</p></div>
+                            <div><p class="text-2xl font-bold text-stone-900" id="stat-sheen">—</p><p class="text-xs text-stone-500 mt-1">Sheen</p></div>
+                            <div><p class="text-2xl font-bold text-stone-900" id="stat-breath">—</p><p class="text-xs text-stone-500 mt-1">Breath</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="output-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-8">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+    <div class="relative bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto book-shadow slide-up">
+        <div id="modal-content" class="p-8"></div>
+    </div>
+</div>
+
+<script>
+// ─── Web Audio Engine ───
+let audioCtx = null;
+function getAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+}
+function midiToFreq(note) { return 440 * Math.pow(2, (note - 69) / 12); }
+function playNote(freq, type, release, cutoff, gain) {
+    const ctx = getAudio();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    const waveMap = { blade: 'sawtooth', saw: 'sawtooth', sine: 'sine', hollow: 'triangle', beep: 'square' };
+    osc.type = waveMap[type] || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff * 30 + 200, now);
+    filter.Q.setValueAtTime(2, now);
+    env.gain.setValueAtTime(0, now);
+    env.gain.linearRampToValueAtTime(gain, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, now + release);
+    osc.connect(filter); filter.connect(env); env.connect(ctx.destination);
+    osc.start(now); osc.stop(now + release + 0.1);
+}
+function playMaterial(materialId) {
+    const mat = window.materialLibrary.find(m => m.id === materialId);
+    if (!mat) return;
+    const sp = mat.sound_profile;
+    playNote(midiToFreq(sp.base_note), sp.synth_type, sp.release, sp.cutoff, 0.3);
+    setTimeout(() => playNote(midiToFreq(sp.overtone), sp.synth_type, sp.release * 1.5, sp.cutoff, 0.15), 80);
+}
+
+// ─── Customizer State ───
+let selectedGarment = 'coat';
+let layers = [];
+let layerCount = 0;
+
+const materialOptions = window.materialLibrary.map(m =>
+    `<option value="${m.id}">${m.name} — $${m.price_per_meter.toFixed(2)}/m</option>`
+).join('\n');
+
+function selectGarment(type) {
+    selectedGarment = type;
+    document.querySelectorAll('.garment-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.classList.toggle('border-stone-900', active);
+        btn.classList.toggle('bg-stone-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-stone-200', !active);
+        btn.classList.toggle('bg-transparent', !active);
+        btn.classList.toggle('text-stone-900', !active);
+    });
+}
+
+function addLayer() {
+    layerCount++;
+    layers.push({ id: layerCount, material: '', meters: 2.0, layer: 'outer' });
+    renderLayers();
+}
+
+function removeLayer(id) {
+    layers = layers.filter(l => l.id !== id);
+    renderLayers();
+}
+
+function updateLayer(id, field, value) {
+    const layer = layers.find(l => l.id === id);
+    if (layer) layer[field] = value;
+    renderPreview();
+}
+
+function renderLayers() {
+    const container = document.getElementById('layers');
+    container.innerHTML = layers.map(l => `
+        <div class="flex items-center gap-3 p-4 bg-stone-50 rounded-xl">
+            <select onchange="updateLayer(${l.id}, 'layer', this.value)" class="text-sm bg-white border border-stone-200 rounded-lg px-3 py-2 w-24">
+                <option value="outer" ${l.layer === 'outer' ? 'selected' : ''}>Outer</option>
+                <option value="lining" ${l.layer === 'lining' ? 'selected' : ''}>Lining</option>
+                <option value="accent" ${l.layer === 'accent' ? 'selected' : ''}>Accent</option>
+                <option value="trim" ${l.layer === 'trim' ? 'selected' : ''}>Trim</option>
+            </select>
+            <select onchange="updateLayer(${l.id}, 'material', this.value); if(this.value) playMaterial(this.value);" class="text-sm bg-white border border-stone-200 rounded-lg px-3 py-2 flex-1">
+                <option value="">Select material...</option>
+                ${materialOptions}
+            </select>
+            <input type="number" value="${l.meters}" step="0.5" min="0.5" max="10"
+                   onchange="updateLayer(${l.id}, 'meters', parseFloat(this.value))"
+                   class="text-sm bg-white border border-stone-200 rounded-lg px-3 py-2 w-20" placeholder="Meters">
+            <span class="text-xs text-stone-400">m</span>
+            <button onclick="removeLayer(${l.id})" class="text-stone-400 hover:text-red-500 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    `).join('');
+    renderPreview();
+}
+
+function renderPreview() {
+    const container = document.getElementById('preview');
+    const statsEl = document.getElementById('preview-stats');
+    const validLayers = layers.filter(l => l.material);
+
+    if (validLayers.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-stone-400"><p class="serif text-lg italic">Select materials to preview</p></div>';
+        statsEl.classList.add('hidden');
+        return;
+    }
+
+    container.innerHTML = validLayers.map(l => {
+        const mat = window.materialLibrary.find(m => m.id === l.material);
+        if (!mat) return '';
+        return `
+            <div class="flex items-center gap-3 p-3 rounded-lg" style="background-color: ${mat.color_hex}15">
+                <div class="w-8 h-8 rounded-full" style="background-color: ${mat.color_hex}"></div>
+                <div class="flex-1">
+                    <p class="text-sm font-medium">${mat.name}</p>
+                    <p class="text-xs text-stone-500">${l.layer} — ${l.meters}m</p>
+                </div>
+                <span class="text-sm font-medium">$${(mat.price_per_meter * l.meters).toFixed(2)}</span>
+            </div>
+        `;
+    }).join('');
+
+    let drapeSum = 0, sheenSum = 0, breathSum = 0, weight = 0;
+    validLayers.forEach(l => {
+        const mat = window.materialLibrary.find(m => m.id === l.material);
+        if (mat) {
+            drapeSum += mat.drape_coefficient * l.meters;
+            sheenSum += mat.sheen * l.meters;
+            breathSum += mat.breathability * l.meters;
+            weight += l.meters;
+        }
+    });
+
+    if (weight > 0) {
+        document.getElementById('stat-drape').textContent = Math.round((drapeSum/weight)*100) + '%';
+        document.getElementById('stat-sheen').textContent = Math.round((sheenSum/weight)*100) + '%';
+        document.getElementById('stat-breath').textContent = Math.round((breathSum/weight)*100) + '%';
+        statsEl.classList.remove('hidden');
+    }
+}
+
+async function buildGarment() {
+    const validLayers = layers.filter(l => l.material);
+    if (validLayers.length === 0) return alert('Add at least one material layer');
+
+    const btn = document.getElementById('build-btn');
+    btn.textContent = 'Composing...';
+    btn.disabled = true;
+
+    const req = {
+        garment_type: selectedGarment,
+        selections: validLayers.map(l => ({
+            material_id: l.material,
+            meters: l.meters,
+            layer: l.layer
+        }))
+    };
+
+    try {
+        const res = await fetch('/api/customize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(req)
+        });
+        const data = await res.json();
+        showOutput(data);
+    } catch(e) {
+        alert('Build failed: ' + e.message);
+    }
+
+    btn.textContent = 'Build & Compose →';
+    btn.disabled = false;
+}
+
+function showOutput(data) {
+    const modal = document.getElementById('output-modal');
+    const content = document.getElementById('modal-content');
+    const out = data.output;
+    const bd = data.breakdown;
+
+    content.innerHTML = `
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-2 bg-green-50 text-green-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                Garment Composed Successfully
+            </div>
+            <h2 class="serif text-4xl font-light mb-2">${out.output_code}</h2>
+            <p class="text-stone-500">Sonic garment composition generated</p>
+        </div>
+        <div class="grid grid-cols-2 gap-6 mb-8">
+            <div class="bg-stone-50 rounded-xl p-5">
+                <h4 class="text-sm font-medium text-stone-500 mb-3">Materials</h4>
+                ${out.materials.map(m => `<div class="flex justify-between text-sm py-1"><span>${m.material_name} (${m.layer})</span><span class="font-medium">$${(m.meters * 50).toFixed(2)}</span></div>`).join('')}
+            </div>
+            <div class="bg-stone-50 rounded-xl p-5">
+                <h4 class="text-sm font-medium text-stone-500 mb-3">Properties</h4>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between"><span>Drape</span><span class="font-medium">${Math.round(out.composite_drape*100)}%</span></div>
+                    <div class="flex justify-between"><span>Sheen</span><span class="font-medium">${Math.round(out.composite_sheen*100)}%</span></div>
+                    <div class="flex justify-between"><span>Breathability</span><span class="font-medium">${Math.round(out.composite_breathability*100)}%</span></div>
+                    <div class="flex justify-between"><span>Weight</span><span class="font-medium">${Math.round(out.total_weight)}g</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="bg-stone-900 rounded-xl p-5 mb-8">
+            <div class="flex items-center justify-between mb-3">
+                <h4 class="text-sm font-medium text-white">Cost Breakdown</h4>
+                <span class="text-2xl font-bold text-white">$${bd.total.toFixed(2)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-sm text-stone-400">
+                <div>Materials: <span class="text-white">$${bd.materials_total.toFixed(2)}</span></div>
+                <div>Construction: <span class="text-white">$${bd.construction_estimate.toFixed(2)}</span></div>
+                <div>Sonic Premium: <span class="text-white">$${bd.sonic_premium.toFixed(2)}</span></div>
+            </div>
+        </div>
+        <div class="bg-stone-50 rounded-xl p-5 mb-8">
+            <h4 class="text-sm font-medium text-stone-500 mb-3">Sonic Composition (Ruby for Sonic Pi)</h4>
+            <pre class="text-xs bg-stone-900 text-green-400 p-4 rounded-lg overflow-x-auto font-mono leading-relaxed">${data.sound_composition_full}</pre>
+        </div>
+        <div class="flex gap-4">
+            <button onclick="playComposition(${JSON.stringify(out.materials).replace(/"/g, '&quot;')})" class="flex-1 bg-stone-900 text-white py-4 rounded-xl font-medium hover:bg-stone-800 transition">▶ Play Composition</button>
+            <button onclick="closeModal()" class="px-6 py-4 border border-stone-200 rounded-xl font-medium hover:bg-stone-50 transition">Close</button>
+        </div>
+    `;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function playComposition(materials) {
+    materials.forEach((m, i) => {
+        setTimeout(() => playMaterial(m.material_id), i * 200);
+    });
+}
+
+function closeModal() {
+    const modal = document.getElementById('output-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+// Initialize
+selectGarment('coat');
+addLayer();
+</script>
+</body>
+</html>
